@@ -47,7 +47,7 @@ The agent explains the three steps in plain words and asks one question. This is
 
 <!-- step: setup-07 -->
 ## setup-07 - Next: the editing toolkit
-Paste the link of the editing repository, <https://github.com/Malik-rgb43/editing-workflow>, and say "install this". It asks how you want to work (local, connected or both) and which services you want to connect.
+Paste the link of the editing repository, <https://github.com/GabrielGel/editing-workflow>, and say "install this". It asks how you want to work (local, connected or both) and which services you want to connect.
 
 <!-- step: setup-08 -->
 ## setup-08 - If something fails

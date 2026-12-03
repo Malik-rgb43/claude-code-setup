@@ -130,7 +130,7 @@ def test_hebrew_plan_has_the_same_explanations(env):
 
 def test_plan_states_that_the_next_step_is_the_editing_repository(env):
     rc, out, _ = env.run("plan")
-    assert "github.com/Malik-rgb43/editing-workflow" in out
+    assert "github.com/GabrielGel/editing-workflow" in out
 
 
 def test_apply_without_yes_changes_nothing(env):

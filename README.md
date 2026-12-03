@@ -1,6 +1,6 @@
 # claude-code-setup - prepare Claude Code (repository 1 of 2)
 
-This repository prepares **Claude Code itself**, in three small steps. It is not about video editing: the editing toolkit is the second repository, [`editing-workflow`](https://github.com/Malik-rgb43/editing-workflow).
+This repository prepares **Claude Code itself**, in three small steps. It is not about video editing: the editing toolkit is the second repository, [`editing-workflow`](https://github.com/GabrielGel/editing-workflow).
 
 | Step | What | Downloads | Changes on your computer |
 |---|---|---|---|

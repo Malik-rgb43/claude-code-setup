@@ -33,7 +33,7 @@ PLAYWRIGHT_PIN = "@playwright/mcp@0.0.83"  # verified on npm 2026-10-03; node >=
 MARKETPLACE_NAME = "claude-plugins-official"
 MARKETPLACE_SOURCE = "anthropics/claude-plugins-official"
 PLUGIN_ID = "superpowers@" + MARKETPLACE_NAME
-EDITING_REPO_URL = "https://github.com/Malik-rgb43/editing-workflow"
+EDITING_REPO_URL = "https://github.com/GabrielGel/editing-workflow"
 STEPS = ("claude_md", "playwright", "superpowers")
 EXIT_OK, EXIT_USAGE, EXIT_REFUSED, EXIT_VERIFY, EXIT_PARTIAL = 0, 1, 2, 3, 4
 

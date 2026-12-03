@@ -63,7 +63,7 @@ Prints `pass` / `fail` / `not_run` for each step (exit code 3 if any is not `pas
 
 <!-- step: setup-07 -->
 ## setup-07 - Point to the editing repository
-Finish with a short report in the student's language: **what was installed and where** (the block in `~/.claude/CLAUDE.md`, the server `playwright`, the plugin `superpowers`), **what was downloaded**, **how to undo** (`uninstall --yes`) and **how to measure the saving** (`/usage`). Then the next step: "Now paste the link of the editing toolkit, <https://github.com/Malik-rgb43/editing-workflow>, and say 'install this'. It will ask you how you want to work and which services you want to connect." Do not start that install yourself without the student's link and yes.
+Finish with a short report in the student's language: **what was installed and where** (the block in `~/.claude/CLAUDE.md`, the server `playwright`, the plugin `superpowers`), **what was downloaded**, **how to undo** (`uninstall --yes`) and **how to measure the saving** (`/usage`). Then the next step: "Now paste the link of the editing toolkit, <https://github.com/GabrielGel/editing-workflow>, and say 'install this'. It will ask you how you want to work and which services you want to connect." Do not start that install yourself without the student's link and yes.
 
 <!-- step: setup-08 -->
 ## setup-08 - When something fails
