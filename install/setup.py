@@ -25,7 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parent.parent
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 BLOCK_BEGIN = "<!-- avc-claude-code-setup:begin v1 -->"
 BLOCK_END = "<!-- avc-claude-code-setup:end -->"
 TEMPLATE = Path("templates") / "claude-md" / "working-defaults.md"
@@ -33,7 +33,7 @@ PLAYWRIGHT_PIN = "@playwright/mcp@0.0.83"  # verified on npm 2026-10-03; node >=
 MARKETPLACE_NAME = "claude-plugins-official"
 MARKETPLACE_SOURCE = "anthropics/claude-plugins-official"
 PLUGIN_ID = "superpowers@" + MARKETPLACE_NAME
-EDITING_REPO_URL = "https://github.com/GabrielGel/editing-workflow"
+EDITING_REPO_URL = "https://github.com/Malik-rgb43/editing-workflow"
 STEPS = ("claude_md", "playwright", "superpowers")
 EXIT_OK, EXIT_USAGE, EXIT_REFUSED, EXIT_VERIFY, EXIT_PARTIAL = 0, 1, 2, 3, 4
 
@@ -103,7 +103,12 @@ def os_name() -> str:
 
 
 def which(name: str):
-    return shutil.which(name)
+    """shutil.which, then ~/.local/bin: the official `claude` installer puts it there before that folder is on PATH (seen on a fresh Mac)."""
+    found = shutil.which(name)
+    if found or os_name() == "windows":
+        return found
+    cand = Path.home() / ".local" / "bin" / name
+    return str(cand) if cand.is_file() and os.access(str(cand), os.X_OK) else None
 
 
 def run_cmd(argv, timeout=180, cwd=None):
@@ -239,7 +244,7 @@ def build_plan(args) -> dict:
     skip = {"claude_md": args.skip_claude_md, "playwright": args.skip_playwright, "superpowers": args.skip_superpowers}
     steps, blockers = [], []
     if not host["claude"]:
-        blockers.append("Claude Code (`claude`) was not found on PATH. Install it from https://code.claude.com/docs/en/overview, open a NEW terminal, then run this again.")
+        blockers.append("Claude Code (`claude`) was not found. Install it: macOS/Linux `curl -fsSL https://claude.ai/install.sh | bash` (then run `prereqs` again: it puts ~/.local/bin on PATH); Windows PowerShell `irm https://claude.ai/install.ps1 | iex`. Then quit and reopen the Claude app and run this again.")
     for sid in STEPS:
         row = {"id": sid, "status": "new", "reason": ""}
         if skip[sid]:
@@ -250,7 +255,7 @@ def build_plan(args) -> dict:
             row["status"], row["reason"] = "blocked", "needs Claude Code"
         elif sid == "playwright":
             if not host["npx"]:
-                row["status"], row["reason"] = "blocked", "needs Node.js (npx). Install Node LTS (Windows: winget install --id OpenJS.NodeJS.LTS -e --source winget | macOS: brew install node), open a NEW terminal, run again. Nothing was installed for you."
+                row["status"], row["reason"] = "blocked", "needs Node.js (npx). Install Node LTS (Windows: winget install --id OpenJS.NodeJS.LTS -e --source winget | macOS: the LTS .pkg from https://nodejs.org - not brew, which builds Node from source on older macOS), quit and reopen the Claude app, run again. Nothing was installed for you."
             elif playwright_present():
                 row["status"] = "present"
             else:
@@ -424,11 +429,75 @@ def cmd_uninstall(args) -> int:
 
 
 # ----------------------------------------------------------------------------- cli
+PATH_BEGIN = "# >>> avc toolkit: ~/.local/bin on PATH >>>"  # same marker as editing-workflow's bootstrap.py path-setup
+PATH_END = "# <<< avc toolkit <<<"
+
+
+def cmd_prereqs(args) -> int:
+    """ONE list for BOTH repositories: what is missing on this computer and the command for each fix, before anything is installed."""
+    o = os_name()
+    rows = []
+
+    def add(name, ok, fix, needed_for):
+        rows.append({"name": name, "ok": bool(ok), "fix": None if ok else fix, "for": needed_for})
+
+    if o == "macos":
+        add("Apple command line tools (git)", run_cmd(["xcode-select", "-p"], timeout=20).ok and which("git"),
+            "xcode-select --install   (Apple window: click Install, 5-10 min)", "both repositories")
+    else:
+        add("Git", which("git"), "winget install --id Git.Git -e --source winget" if o == "windows" else "sudo apt install git (the student runs it)", "both repositories")
+    nv = run_cmd(["node", "--version"], timeout=20) if which("node") else None
+    major = int("".join(c for c in (nv.out if nv and nv.ok else "v0").split(".")[0] if c.isdigit()) or 0)
+    add("Node.js 22+ (npx)", major >= 22 and which("npx"),
+        "winget install --id OpenJS.NodeJS.LTS -e --source winget" if o == "windows" else "the LTS installer from https://nodejs.org (macOS: the .pkg; never brew on an older macOS)", "Playwright here, HyperFrames in the editing repo")
+    add("Claude Code command line (`claude`)", which("claude"),
+        "irm https://claude.ai/install.ps1 | iex   (PowerShell)" if o == "windows" else "curl -fsSL https://claude.ai/install.sh | bash", "plugins and connections")
+    add("uv + Python 3.12", which("uv"),
+        "winget install --id astral-sh.uv -e --source winget" if o == "windows" else "curl -LsSf https://astral.sh/uv/install.sh | sh   then   ~/.local/bin/uv python install 3.12   (1 min, no password, no Homebrew)",
+        "the editing repo (its installer needs Python 3.11+; a Mac only has 3.9)")
+    add("FFmpeg", which("ffmpeg") and which("ffprobe"),
+        "winget install --id Gyan.FFmpeg -e --source winget" if o == "windows" else "in the editing repo: `bootstrap.py fetch-ffmpeg --yes` (ready-made, 1 min; never `brew install ffmpeg` on an older macOS: it builds for an hour)",
+        "the editing repo")
+    path_ok = True
+    if o != "windows":
+        lb = str(Path.home() / ".local" / "bin")
+        path_ok = lb in os.environ.get("PATH", "").split(os.pathsep)
+        add("~/.local/bin on PATH", path_ok, "python3 install/setup.py prereqs --yes   (adds one marked line to your shell profile), then quit and reopen the Claude app", "claude, uv, ffmpeg and yt-dlp live there")
+    try:
+        free = shutil.disk_usage(str(Path.home())).free / 2**30
+        add("Free disk (10 GB+)", free >= 10, "free some space: the engine, local models and renders need it (%.0f GB free now)" % free, "the editing repo")
+    except OSError:
+        pass
+    if args.yes and not path_ok:
+        line = 'export PATH="$HOME/.local/bin:$PATH"'
+        profiles = [Path.home() / ".bash_profile", Path.home() / ".bashrc"] if Path(os.environ.get("SHELL", "")).name == "bash" else [Path.home() / ".zprofile", Path.home() / ".zshrc"]
+        for prof in profiles:
+            text = prof.read_text(encoding="utf-8", errors="replace") if prof.is_file() else ""
+            if ".local/bin" not in text:
+                sep = "" if (not text or text.endswith("\n")) else "\n"
+                prof.write_text(text + sep + "%s\n%s\n%s\n" % (PATH_BEGIN, line, PATH_END), encoding="utf-8")
+                emit("added ~/.local/bin to PATH in %s" % prof)
+    missing = [r for r in rows if not r["ok"]]
+    if args.json:
+        emit(json.dumps({"os": o, "rows": rows, "missing": len(missing)}, ensure_ascii=False, indent=2))
+    else:
+        emit("Prerequisites for both repositories (%s): %d of %d ready" % (o, len(rows) - len(missing), len(rows)))
+        for r in rows:
+            emit("  [%s] %s" % ("ok" if r["ok"] else "MISSING", r["name"]))
+        if missing:
+            emit("\nFix in this order, one at a time (each is free):")
+            for i, r in enumerate(missing, 1):
+                emit("  %d. %s (for %s):\n     %s" % (i, r["name"], r["for"], r["fix"]))
+            emit("\nPasswords go ONLY into the system window or the terminal, never into the chat (no characters appear while typing: normal). "
+                 "At 'Press RETURN to continue' press only Enter. After installing, quit and reopen the Claude app.")
+    return EXIT_OK if not missing else 3
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="setup.py", description=__doc__.split("\n\n")[0],
                                 epilog="Docs: INSTALL.md. Nothing is changed without `apply --yes`. No telemetry; no secrets are read or written.")
-    p.add_argument("command", nargs="?", default="plan", choices=["plan", "apply", "verify", "status", "uninstall"])
-    p.add_argument("--yes", action="store_true", help="the student's single confirmation was given")
+    p.add_argument("command", nargs="?", default="plan", choices=["plan", "apply", "verify", "status", "uninstall", "prereqs"])
+    p.add_argument("--yes", action="store_true", help="the student's single confirmation was given (prereqs: also add ~/.local/bin to PATH in the shell profile)")
     p.add_argument("--lang", choices=["en", "he"], default="en")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--skip-claude-md", action="store_true", help="do not add the working-defaults block")
@@ -449,7 +518,7 @@ def main(argv=None) -> int:
     if args.repo:
         global REPO
         REPO = Path(args.repo).resolve()
-    return {"plan": cmd_plan, "apply": cmd_apply, "verify": cmd_verify, "status": cmd_status, "uninstall": cmd_uninstall}[args.command](args)
+    return {"plan": cmd_plan, "apply": cmd_apply, "verify": cmd_verify, "status": cmd_status, "uninstall": cmd_uninstall, "prereqs": cmd_prereqs}[args.command](args)
 
 
 if __name__ == "__main__":

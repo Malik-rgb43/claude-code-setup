@@ -12,6 +12,18 @@ Dates and facts here are perishable; each entry states its source where it relie
 ### Added
 - Working defaults: at the start of a task that may need outside tools, Claude Code checks what is connected (MCP servers in its own tool list, command-line tools, API keys by presence only), decides which ones the task should use, says it in one line and continues; it never assumes a connection and asks before anything paid (owner rule 2026-10-05; this repository's rule). 30 lines (limit 40). Docs `defaults-04` (EN/HE) updated.
 
+## [0.5.0] - 2026-12-09
+
+From a real install on a clean Mac (macOS 14.6, 2026-12-08).
+
+### Added
+- `install/setup.py prereqs`: ONE list of everything BOTH repositories need (git / Apple command line tools, Node 22+, `claude`, uv + Python 3.12, FFmpeg, `~/.local/bin` on PATH, free disk), with the exact command for each fix. `prereqs --yes` adds `~/.local/bin` to PATH (one marked line). INSTALL.md step setup-00 runs it first. The same step is in the student docs, with the password rules ("type it only in the system window or the terminal, never the chat; no characters appear; at 'Press RETURN' press only Enter").
+
+### Fixed
+- `claude` installed by its official script lives in `~/.local/bin`: the installer now finds it there even before PATH has it.
+- The link to the editing repository points at a repository that exists (`Malik-rgb43/editing-workflow`; GitHub redirects it if the repository moves).
+- macOS hints no longer say `brew install node` (on an older macOS Homebrew builds it from source): the nodejs.org `.pkg` instead. Restarting the Claude app is its own step.
+
 ## [0.4.0] - 2026-10-04
 
 ### Changed
